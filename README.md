@@ -1,32 +1,71 @@
-# React + TypeScript + Vite
+# Administrador de tareas - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicación desarrollada durante el elemento de competencia 2
+de Diseño Frontend con Frameworks.
 
-Currently, two official plugins are available:
+## Tecnologías
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React
+- TypeScript
+- Vite
+- PNPM
+- CSS
 
-## React Compiler
+## Alcance actual
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+La versión actual contiene la estructura visual del Administrador
+de tareas y tres tareas de demostración (una completada y dos
+pendientes). Los formularios, filtros y acciones todavía no tienen
+comportamiento, por eso los botones están deshabilitados.
 
-## Expanding the Oxlint configuration
+## Instalación
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+pnpm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Ejecución
+
+```bash
+pnpm dev
+```
+
+## Validación
+
+```bash
+pnpm lint
+```
+
+## Compilación
+
+```bash
+pnpm build
+```
+
+## Componentes principales
+
+- AppHeader: encabezado con el nombre de la aplicación.
+- TaskForm: formulario visual para registrar una tarea.
+- TaskFilters: búsqueda, filtro por estado y orden.
+- TaskSummary: resumen con el total, pendientes y completadas (recibe números por props).
+- TaskList: lista con las tres tareas de demostración.
+- TaskItem: tarjeta de una tarea, recibe el título y el estado por props.
+- AppFooter: pie de página, recibe el nombre del curso por props.
+
+## Estructura
+
+```text
+src/
+├── components/
+│   ├── AppFooter.tsx
+│   ├── AppHeader.tsx
+│   ├── TaskFilters.tsx
+│   ├── TaskForm.tsx
+│   ├── TaskItem.tsx
+│   ├── TaskList.tsx
+│   └── TaskSummary.tsx
+├── styles/
+│   └── index.css
+├── App.tsx
+└── main.tsx
+```
