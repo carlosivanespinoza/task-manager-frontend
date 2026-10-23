@@ -1,4 +1,25 @@
-export function TaskForm() {
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+interface TaskFormProps {
+  onAddTask: (title: string) => void;
+}
+
+export function TaskForm({ onAddTask }: TaskFormProps) {
+  const [title, setTitle] = useState('');
+  const normalizedTitle = title.trim();
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!normalizedTitle) {
+      return;
+    }
+
+    onAddTask(normalizedTitle);
+    setTitle('');
+  }
+
   return (
     <section
       className="panel"
@@ -13,7 +34,7 @@ export function TaskForm() {
         </div>
       </div>
 
-      <form className="task-form">
+      <form className="task-form" onSubmit={handleSubmit}>
         <label htmlFor="task-title">Título de la tarea</label>
 
         <div className="task-form__row">
@@ -23,15 +44,18 @@ export function TaskForm() {
             type="text"
             placeholder="Ejemplo: revisar documentación"
             maxLength={120}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            required
           />
 
-          <button type="button" disabled>
+          <button type="submit" disabled={!normalizedTitle}>
             Agregar tarea
           </button>
         </div>
 
         <p className="helper-text">
-          El formulario se activará en una actividad posterior.
+          {title.length}/120 caracteres
         </p>
       </form>
     </section>
