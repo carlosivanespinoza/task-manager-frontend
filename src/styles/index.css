@@ -368,6 +368,13 @@ input[aria-invalid='true'] {
   color: #4b5563;
 }
 
+.task-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

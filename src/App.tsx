@@ -5,12 +5,15 @@ import { TaskActions } from './components/TaskActions';
 import { TaskFilters } from './components/TaskFilters';
 import { TaskForm } from './components/TaskForm';
 import { TaskList } from './components/TaskList';
+import { TaskPagination } from './components/TaskPagination';
 import { TaskSummary } from './components/TaskSummary';
 import { tasks as initialTasks } from './data/tasks';
 import type { Task } from './models/task.interface';
 import type { TaskFilter, TaskSort } from './models/task-view.types';
 import { getVisibleTasks } from './services/task-query.service';
 import { loadTasks, saveTasks } from './services/task-storage.service';
+
+const pageSize = 5;
 
 export default function App() {
   const [tasks, setTasks] = useState<Task[]>(() =>
@@ -19,6 +22,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sortBy, setSortBy] = useState<TaskSort>('updated-desc');
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     saveTasks(tasks);
@@ -29,6 +33,19 @@ export default function App() {
     filter,
     sortBy,
   });
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(visibleTasks.length / pageSize),
+  );
+
+  // Si una eliminación deja vacía la última página, se muestra la anterior.
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedTasks = visibleTasks.slice(
+    startIndex,
+    startIndex + pageSize,
+  );
 
   const hasActiveCriteria = query.trim() !== '' || filter !== 'all';
 
@@ -116,10 +133,21 @@ export default function App() {
     );
   }
 
+  function handleQueryChange(value: string): void {
+    setQuery(value);
+    setCurrentPage(1);
+  }
+
+  function handleFilterChange(value: TaskFilter): void {
+    setFilter(value);
+    setCurrentPage(1);
+  }
+
   function handleClearCriteria(): void {
     setQuery('');
     setFilter('all');
     setSortBy('updated-desc');
+    setCurrentPage(1);
   }
 
   return (
@@ -134,8 +162,8 @@ export default function App() {
           filter={filter}
           sortBy={sortBy}
           resultCount={visibleTasks.length}
-          onQueryChange={setQuery}
-          onFilterChange={setFilter}
+          onQueryChange={handleQueryChange}
+          onFilterChange={handleFilterChange}
           onSortChange={setSortBy}
           onClear={handleClearCriteria}
         />
@@ -148,12 +176,21 @@ export default function App() {
         />
 
         <TaskList
-          tasks={visibleTasks}
+          tasks={paginatedTasks}
           emptyMessage={emptyMessage}
           onToggleStatus={handleToggleStatus}
           onEditTask={handleEditTask}
           onDeleteTask={handleDeleteTask}
         />
+
+        {visibleTasks.length > 0 && (
+          <TaskPagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            onPrevious={() => setCurrentPage(safePage - 1)}
+            onNext={() => setCurrentPage(safePage + 1)}
+          />
+        )}
       </main>
 
       <AppFooter courseName="Diseño Frontend con Frameworks" />
