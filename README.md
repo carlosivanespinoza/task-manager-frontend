@@ -4,24 +4,25 @@ Aplicación desarrollada con React, TypeScript, Vite y PNPM
 para administrar tareas, durante el elemento de competencia 2
 de Diseño Frontend con Frameworks.
 
-## Alcance actual
+## Funciones actuales
 
-La aplicación administra una colección local de tareas mediante
-estado de React. Actualmente permite:
+- Operaciones CRUD de tareas.
+- Validación al registrar y editar.
+- Búsqueda por título.
+- Filtro por estado.
+- Ordenamiento de resultados.
+- Persistencia mediante localStorage.
+- Paginación de cinco resultados por página.
+- Eliminación de todas las tareas completadas.
+- Resumen calculado automáticamente.
+- Interfaz adaptable.
 
-- Registrar tareas.
-- Consultar la colección.
-- Completar y reabrir tareas.
-- Editar títulos.
-- Cancelar una edición.
-- Eliminar con confirmación.
-- Eliminar de una vez todas las tareas completadas.
-- Calcular el resumen automáticamente.
-- Mostrar una colección vacía.
+## Alcance
 
-Los cambios permanecen en memoria y se reinician al recargar.
-La búsqueda, los filtros y el orden todavía no modifican los
-resultados.
+Esta versión utiliza almacenamiento local del navegador
+(clave `task-manager.tasks`). Las tareas se conservan al recargar,
+pero la búsqueda, el filtro, el orden y la página actual regresan
+a su valor inicial. La conexión con la API REST se realizará en el EC3.
 
 ## Operaciones CRUD
 
@@ -33,28 +34,30 @@ resultados.
 Todas las operaciones crean un arreglo nuevo con spread, map o
 filter, sin modificar el estado existente.
 
+## Validación del título
+
+El título es obligatorio, debe tener al menos 3 caracteres y no puede
+superar 120. La misma regla (`validateTaskTitle`) se usa al registrar
+y al editar.
+
 ## Tecnologías
 
 - React
 - TypeScript
 - Vite
 - PNPM
+- Web Storage (localStorage)
 - CSS
 - Git y GitHub
-
-## Instalación
-
-```bash
-pnpm install
-```
 
 ## Ejecución
 
 ```bash
+pnpm install
 pnpm dev
 ```
 
-## Validación
+## Validación técnica
 
 ```bash
 pnpm lint
@@ -64,8 +67,10 @@ pnpm build
 ## Estructura principal
 
 - components: componentes visuales.
-- data: colección local de tareas.
+- data: tareas iniciales de respaldo.
 - models: tipos e interfaces.
+- services: consulta de la vista y acceso a localStorage.
+- utils: reglas de validación.
 - styles: estilos globales.
 - docs: preguntas y documentación.
 
@@ -79,28 +84,36 @@ src/
 │   ├── TaskForm.tsx
 │   ├── TaskItem.tsx
 │   ├── TaskList.tsx
+│   ├── TaskPagination.tsx
 │   ├── TaskStatusBadge.tsx
 │   └── TaskSummary.tsx
 ├── data/
 │   └── tasks.ts
 ├── models/
-│   └── task.interface.ts
+│   ├── task.interface.ts
+│   └── task-view.types.ts
+├── services/
+│   ├── task-query.service.ts
+│   └── task-storage.service.ts
 ├── styles/
 │   └── index.css
+├── utils/
+│   └── task-validation.ts
 ├── App.tsx
 └── main.tsx
 ```
 
 ## Componentes principales
 
-- App: guarda la colección con useState y contiene las operaciones CRUD.
+- App: guarda la colección y los criterios de consulta, contiene las operaciones CRUD y sincroniza localStorage.
 - AppHeader: encabezado con el nombre de la aplicación.
-- TaskForm: formulario controlado que avisa a App con onAddTask.
-- TaskFilters: búsqueda, filtro por estado y orden (todavía sin comportamiento).
-- TaskSummary: recibe la colección y calcula el total, las pendientes y las completadas.
+- TaskForm: formulario controlado con validación y mensajes accesibles.
+- TaskFilters: búsqueda, filtro por estado, orden y botón para limpiar criterios.
+- TaskSummary: calcula el total, las pendientes y las completadas con todas las tareas.
 - TaskActions: botón para eliminar todas las tareas completadas.
-- TaskList: recorre la colección con map, reenvía las acciones y muestra un mensaje si está vacía.
-- TaskItem: tarjeta de una tarea con los botones Completar/Reabrir, Editar y Eliminar, y el formulario de edición en línea.
+- TaskList: muestra los resultados visibles o un mensaje cuando no hay resultados.
+- TaskItem: tarjeta de una tarea con acciones y edición validada en línea.
+- TaskPagination: botones Anterior y Siguiente con la página actual.
 - TaskStatusBadge: insignia que muestra el estado de una tarea.
 - AppFooter: pie de página, recibe el nombre del curso por props.
 
