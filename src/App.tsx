@@ -4,6 +4,7 @@ import { TaskFilters } from './components/TaskFilters';
 import { TaskForm } from './components/TaskForm';
 import { TaskList } from './components/TaskList';
 import { TaskSummary } from './components/TaskSummary';
+import { tasks } from './data/tasks';
 
 export default function App() {
   return (
@@ -14,9 +15,9 @@ export default function App() {
         <TaskForm />
         <TaskFilters />
 
-        <TaskSummary total={3} pending={2} completed={1} />
+        <TaskSummary tasks={tasks} />
 
-        <TaskList />
+        <TaskList tasks={tasks} />
       </main>
 
       <AppFooter courseName="Diseño Frontend con Frameworks" />
