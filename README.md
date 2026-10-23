@@ -6,22 +6,32 @@ de Diseño Frontend con Frameworks.
 
 ## Alcance actual
 
-La aplicación permite visualizar una colección local de tareas
-mediante componentes React.
+La aplicación administra una colección local de tareas mediante
+estado de React. Actualmente permite:
 
-Actualmente incluye:
+- Registrar tareas.
+- Consultar la colección.
+- Completar y reabrir tareas.
+- Editar títulos.
+- Cancelar una edición.
+- Eliminar con confirmación.
+- Eliminar de una vez todas las tareas completadas.
+- Calcular el resumen automáticamente.
+- Mostrar una colección vacía.
 
-- Modelo de tarea con TypeScript.
-- Cinco tareas locales.
-- Renderizado mediante map.
-- Uso de claves estables.
-- Estados pendiente y completada.
-- Resumen calculado.
-- Mensaje para una colección vacía.
-- Diseño adaptable.
+Los cambios permanecen en memoria y se reinician al recargar.
+La búsqueda, los filtros y el orden todavía no modifican los
+resultados.
 
-Los formularios, eventos y operaciones CRUD se implementarán
-en actividades posteriores, por eso los botones están deshabilitados.
+## Operaciones CRUD
+
+- Create: registro mediante el formulario.
+- Read: renderizado de la colección.
+- Update: cambio de estado y edición.
+- Delete: eliminación confirmada.
+
+Todas las operaciones crean un arreglo nuevo con spread, map o
+filter, sin modificar el estado existente.
 
 ## Tecnologías
 
@@ -64,6 +74,7 @@ src/
 ├── components/
 │   ├── AppFooter.tsx
 │   ├── AppHeader.tsx
+│   ├── TaskActions.tsx
 │   ├── TaskFilters.tsx
 │   ├── TaskForm.tsx
 │   ├── TaskItem.tsx
@@ -82,12 +93,14 @@ src/
 
 ## Componentes principales
 
+- App: guarda la colección con useState y contiene las operaciones CRUD.
 - AppHeader: encabezado con el nombre de la aplicación.
-- TaskForm: formulario visual para registrar una tarea.
-- TaskFilters: búsqueda, filtro por estado y orden.
+- TaskForm: formulario controlado que avisa a App con onAddTask.
+- TaskFilters: búsqueda, filtro por estado y orden (todavía sin comportamiento).
 - TaskSummary: recibe la colección y calcula el total, las pendientes y las completadas.
-- TaskList: recorre la colección con map y muestra un mensaje si está vacía.
-- TaskItem: tarjeta de una tarea, recibe el objeto Task completo.
+- TaskActions: botón para eliminar todas las tareas completadas.
+- TaskList: recorre la colección con map, reenvía las acciones y muestra un mensaje si está vacía.
+- TaskItem: tarjeta de una tarea con los botones Completar/Reabrir, Editar y Eliminar, y el formulario de edición en línea.
 - TaskStatusBadge: insignia que muestra el estado de una tarea.
 - AppFooter: pie de página, recibe el nombre del curso por props.
 
