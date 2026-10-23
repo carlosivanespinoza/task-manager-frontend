@@ -330,6 +330,11 @@ p { margin-top: 0; }
   gap: 0.5rem;
 }
 
+.task-actions {
+  display: flex;
+  justify-content: end;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

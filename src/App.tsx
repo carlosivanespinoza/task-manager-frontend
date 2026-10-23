@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppFooter } from './components/AppFooter';
 import { AppHeader } from './components/AppHeader';
+import { TaskActions } from './components/TaskActions';
 import { TaskFilters } from './components/TaskFilters';
 import { TaskForm } from './components/TaskForm';
 import { TaskList } from './components/TaskList';
@@ -12,6 +13,10 @@ export default function App() {
   const [tasks, setTasks] = useState<Task[]>(
     () => [...initialTasks],
   );
+
+  const completedCount = tasks.filter(
+    ({ status }) => status === 'completed',
+  ).length;
 
   function handleAddTask(title: string) {
     const now = new Date().toISOString();
@@ -75,6 +80,20 @@ export default function App() {
     );
   }
 
+  function handleClearCompleted() {
+    const shouldClear = window.confirm(
+      `¿Eliminar las ${completedCount} tareas completadas?`,
+    );
+
+    if (!shouldClear) {
+      return;
+    }
+
+    setTasks((currentTasks) =>
+      currentTasks.filter((task) => task.status !== 'completed'),
+    );
+  }
+
   return (
     <div className="app-shell">
       <AppHeader />
@@ -84,6 +103,11 @@ export default function App() {
         <TaskFilters />
 
         <TaskSummary tasks={tasks} />
+
+        <TaskActions
+          completedCount={completedCount}
+          onClearCompleted={handleClearCompleted}
+        />
 
         <TaskList
           tasks={tasks}
