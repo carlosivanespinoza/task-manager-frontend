@@ -5,6 +5,7 @@ import {
   useParams,
 } from 'react-router';
 import { TaskStatusBadge } from '../components/TaskStatusBadge';
+import { useAuth } from '../hooks/useAuth';
 import type { Task } from '../models/task.interface';
 import {
   getHttpErrorMessage,
@@ -27,19 +28,23 @@ type DetailStatus =
 export function TaskDetailPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
+  const { accessToken, user } = useAuth();
   const [task, setTask] = useState<Task | null>(null);
   const [status, setStatus] = useState<DetailStatus>('loading');
   const [errorMessage, setErrorMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
+  const canDelete = user?.role === 'admin';
 
   // La tarea se consulta por id, así el detalle funciona al recargar
   // aunque no esté en la página actual de la lista.
   useEffect(() => {
-    if (!taskId) {
+    // ProtectedRoute garantiza la sesión antes de mostrar esta página.
+    if (!taskId || !accessToken) {
       return;
     }
 
+    const token = accessToken;
     const controller = new AbortController();
 
     async function loadTask(): Promise<void> {
@@ -49,6 +54,7 @@ export function TaskDetailPage() {
       try {
         const response = await getTaskById(
           taskId as string,
+          token,
           controller.signal,
         );
         setTask(response.data);
@@ -75,10 +81,10 @@ export function TaskDetailPage() {
     void loadTask();
 
     return () => controller.abort();
-  }, [taskId, reloadKey]);
+  }, [taskId, accessToken, reloadKey]);
 
   async function handleDelete(): Promise<void> {
-    if (!task) {
+    if (!task || !accessToken || !canDelete) {
       return;
     }
 
@@ -93,7 +99,7 @@ export function TaskDetailPage() {
     setIsDeleting(true);
 
     try {
-      await deleteTask(task.id);
+      await deleteTask(task.id, accessToken);
       navigate('/tasks', { replace: true });
     } catch (error) {
       setStatus('error');
@@ -139,7 +145,7 @@ export function TaskDetailPage() {
       className="panel task-detail"
       aria-labelledby="task-detail-title"
     >
-      <p className="section-heading__eyebrow">Detalle remoto</p>
+      <p className="section-heading__eyebrow">Detalle protegido</p>
 
       <h2 id="task-detail-title">{task.title}</h2>
 
@@ -175,6 +181,12 @@ export function TaskDetailPage() {
         </div>
       </dl>
 
+      {!canDelete && (
+        <p className="permission-note">
+          La eliminación requiere el rol admin.
+        </p>
+      )}
+
       <div className="task-detail__actions">
         <Link
           className="button-link button-link--secondary"
@@ -183,14 +195,16 @@ export function TaskDetailPage() {
           Volver a tareas
         </Link>
 
-        <button
-          type="button"
-          className="button-danger"
-          disabled={isDeleting}
-          onClick={() => void handleDelete()}
-        >
-          {isDeleting ? 'Eliminando...' : 'Eliminar tarea'}
-        </button>
+        {canDelete && (
+          <button
+            type="button"
+            className="button-danger"
+            disabled={isDeleting}
+            onClick={() => void handleDelete()}
+          >
+            {isDeleting ? 'Eliminando...' : 'Eliminar tarea'}
+          </button>
+        )}
       </div>
     </article>
   );

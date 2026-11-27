@@ -5,6 +5,7 @@ import { TaskForm } from '../components/TaskForm';
 import { TaskList } from '../components/TaskList';
 import { TaskPagination } from '../components/TaskPagination';
 import { TaskSummary } from '../components/TaskSummary';
+import { useAuth } from '../hooks/useAuth';
 import { useTaskList } from '../hooks/useTaskList';
 import type {
   SortOrder,
@@ -42,6 +43,7 @@ function mapSort(sort: TaskSort): {
 }
 
 export function TasksPage() {
+  const { accessToken, user } = useAuth();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sort, setSort] = useState<TaskSort>('updated-desc');
@@ -51,6 +53,8 @@ export function TasksPage() {
   const [operationFailed, setOperationFailed] = useState(false);
 
   const mappedSort = mapSort(sort);
+  // Permiso visual: la API sigue exigiendo admin para DELETE.
+  const canDelete = user?.role === 'admin';
 
   const taskListQuery: TaskListQuery = {
     page,
@@ -67,7 +71,17 @@ export function TasksPage() {
     status,
     errorMessage,
     reload,
-  } = useTaskList(taskListQuery);
+  } = useTaskList(taskListQuery, accessToken);
+
+  function requireToken(): string | null {
+    if (accessToken) {
+      return accessToken;
+    }
+
+    setOperationFailed(true);
+    setOperationMessage('La sesión no está disponible.');
+    return null;
+  }
 
   async function runMutation(
     operation: () => Promise<unknown>,
@@ -101,8 +115,11 @@ export function TasksPage() {
   }
 
   async function handleAddTask(title: string): Promise<boolean> {
+    const token = requireToken();
+    if (!token) return false;
+
     const succeeded = await runMutation(
-      () => createTaskRequest({ title }),
+      () => createTaskRequest({ title }, token),
       'La tarea fue creada.',
     );
 
@@ -114,11 +131,14 @@ export function TasksPage() {
   }
 
   async function handleToggleStatus(task: Task): Promise<boolean> {
+    const token = requireToken();
+    if (!token) return false;
+
     const nextStatus =
       task.status === 'pending' ? 'completed' : 'pending';
 
     const succeeded = await runMutation(
-      () => updateTaskRequest(task.id, { status: nextStatus }),
+      () => updateTaskRequest(task.id, { status: nextStatus }, token),
       'El estado fue actualizado.',
     );
 
@@ -133,8 +153,11 @@ export function TasksPage() {
     task: Task,
     title: string,
   ): Promise<boolean> {
+    const token = requireToken();
+    if (!token) return false;
+
     const succeeded = await runMutation(
-      () => updateTaskRequest(task.id, { title }),
+      () => updateTaskRequest(task.id, { title }, token),
       'El título fue actualizado.',
     );
 
@@ -146,6 +169,15 @@ export function TasksPage() {
   }
 
   async function handleDeleteTask(task: Task): Promise<boolean> {
+    const token = requireToken();
+    if (!token) return false;
+
+    if (!canDelete) {
+      setOperationFailed(true);
+      setOperationMessage('Solo el rol admin puede eliminar tareas.');
+      return false;
+    }
+
     const shouldDelete = window.confirm(
       `¿Eliminar la tarea "${task.title}"?`,
     );
@@ -155,7 +187,7 @@ export function TasksPage() {
     }
 
     const succeeded = await runMutation(
-      () => deleteTaskRequest(task.id),
+      () => deleteTaskRequest(task.id, token),
       'La tarea fue eliminada.',
     );
 
@@ -200,11 +232,21 @@ export function TasksPage() {
         className="page-introduction"
         aria-labelledby="tasks-page-title"
       >
-        <p className="section-heading__eyebrow">Gestión remota</p>
+        <p className="section-heading__eyebrow">Gestión autenticada</p>
 
-        <h2 id="tasks-page-title">Mis tareas</h2>
+        <h2 id="tasks-page-title">Tareas</h2>
 
-        <p>Los cambios se guardan mediante la API REST.</p>
+        <p>
+          Sesión de {user?.name}. Los cambios se guardan mediante la
+          API REST.
+        </p>
+
+        {!canDelete && (
+          <p className="permission-note">
+            Tu rol puede consultar, crear y actualizar. La eliminación
+            requiere admin.
+          </p>
+        )}
       </section>
 
       <TaskForm
@@ -249,6 +291,7 @@ export function TasksPage() {
 
           <TaskList
             tasks={tasks}
+            canDelete={canDelete}
             onToggleStatus={handleToggleStatus}
             onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}
