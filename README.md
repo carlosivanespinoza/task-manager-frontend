@@ -6,6 +6,11 @@ API REST de `task-api-express` (Express y MongoDB Atlas).
 
 ## Funciones actuales
 
+- Registro e inicio de sesión.
+- Restauración de identidad con `/api/auth/me` al recargar.
+- Rutas públicas, exclusivas para visitantes y protegidas.
+- Eliminación disponible solo para el rol admin.
+- Manejo de carga, vacío, error, 401 y 403.
 - Navegación SPA sin recargar la página.
 - Página de inicio, administración de tareas, detalle y página 404.
 - Listado paginado desde la API (5 tareas por página).
@@ -22,10 +27,27 @@ API REST de `task-api-express` (Express y MongoDB Atlas).
 
 | Ruta | Página | Responsabilidad |
 |---|---|---|
-| `/` | HomePage | Presentar la aplicación |
-| `/tasks` | TasksPage | Consultar y modificar la colección remota |
-| `/tasks/:taskId` | TaskDetailPage | Consultar una tarea por su ID |
+| `/` | HomePage | Presentar la aplicación (pública) |
+| `/login` | LoginPage | Iniciar sesión (solo visitantes) |
+| `/register` | RegisterPage | Crear una cuenta con rol user (solo visitantes) |
+| `/tasks` | TasksPage | Consultar y modificar la colección remota (protegida) |
+| `/tasks/:taskId` | TaskDetailPage | Consultar una tarea por su ID (protegida) |
 | `*` | NotFoundPage | Responder ante una ruta inexistente |
+
+## Sesión y permisos
+
+- `AuthProvider` comparte `status`, `user` y `accessToken` mediante React Context; `useAuth` los consume.
+- `ProtectedRoute` redirige a `/login` y guarda la ruta solicitada para regresar después del login.
+- `PublicOnlyRoute` evita que una sesión activa vuelva a login o registro.
+- `http.service.ts` agrega `Authorization: Bearer <token>` solo cuando hay sesión y cierra la sesión local ante un 401.
+- La opción Eliminar solo se muestra a admin. Es una ayuda visual: la API responde 403 a un user.
+
+## Seguridad didáctica
+
+El access token se conserva en sessionStorage para practicar la restauración
+dentro de la pestaña. No se almacenan contraseñas ni se imprimen tokens. La API
+mantiene la autenticación y autorización reales. Cerrar sesión elimina el token
+del navegador, pero no revoca el JWT en el servidor.
 
 ## Integración con la API REST
 
@@ -83,12 +105,17 @@ src/
 │                 TaskFilters, TaskForm, TaskItem, TaskList,
 │                 TaskPagination, TaskStatusBadge, TaskSummary
 ├── config/       env.ts
-├── hooks/        useTaskList.ts
+├── context/      auth-context.ts
+├── hooks/        useAuth.ts, useTaskList.ts
 ├── layouts/      AppLayout.tsx
-├── models/       api.types.ts, request-status.type.ts,
+├── models/       api.types.ts, auth.types.ts, request-status.type.ts,
 │                 task-view.types.ts, task.interface.ts
-├── pages/        HomePage, TasksPage, TaskDetailPage, NotFoundPage
-├── services/     http.service.ts, task.api.service.ts
+├── pages/        HomePage, LoginPage, RegisterPage, TasksPage,
+│                 TaskDetailPage, NotFoundPage
+├── providers/    AuthProvider.tsx
+├── routes/       ProtectedRoute.tsx, PublicOnlyRoute.tsx
+├── services/     auth.api.service.ts, http.service.ts,
+│                 session.service.ts, task.api.service.ts
 ├── styles/       index.css
 ├── utils/        date.ts, task-validation.ts
 ├── App.tsx       rutas
@@ -98,9 +125,10 @@ src/
 
 ## Alcance
 
-Esta versión todavía no tiene registro ni inicio de sesión; la autenticación
-se agrega en la Actividad 11. localStorage ya no guarda las tareas: la fuente
-de verdad es la API.
+La fuente de verdad es la API. Las tareas todavía no pertenecen a un usuario:
+todas las cuentas autenticadas consultan la misma colección. La configuración
+de producción, las pruebas automatizadas y el despliegue se agregan en la
+Actividad 12.
 
 ## Tecnologías
 
