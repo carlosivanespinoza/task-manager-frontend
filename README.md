@@ -88,14 +88,34 @@ de Atlas solo existen en el `.env` del Backend.
 - `hooks/useTaskList.ts`: consulta, metadatos, cancelación y reintento.
 - Páginas y componentes: presentación y eventos.
 
-## Ejecución y compilación
+## Instalación y desarrollo
 
 ```bash
-pnpm install
-pnpm dev
-pnpm lint
-pnpm build
+pnpm install --frozen-lockfile
 ```
+
+1. Copiar `.env.example` como `.env.local`.
+2. Confirmar `VITE_API_URL=/api`.
+3. Iniciar el Backend en localhost:3000.
+4. Ejecutar `pnpm dev`.
+
+## Verificación
+
+```bash
+pnpm verify      # oxlint, 9 pruebas con Vitest y build
+pnpm test:watch  # pruebas en modo observación
+```
+
+Las pruebas usan jsdom, Testing Library y Fetch simulado (`.env.test`); no
+necesitan Express ni Atlas.
+
+## Producción
+
+- Sitio estático en Render definido en `render.yaml` (build con `pnpm verify`, publicación de `dist` y rewrite `/*` hacia `/index.html`).
+- `VITE_API_URL` apunta a la URL HTTPS de la API terminada en `/api` (ver `.env.production.example`).
+- El Backend debe tener `CORS_ORIGIN` con el origen HTTPS exacto del Frontend.
+- Prueba de humo: `FRONTEND_URL=... BACKEND_URL=... pnpm smoke:production`.
+- Versión: 1.0.0. Consulta `docs/deployment-configuration.md`, `docs/release-checklist.md` y `CHANGELOG.md`.
 
 ## Estructura principal
 
@@ -117,6 +137,7 @@ src/
 ├── services/     auth.api.service.ts, http.service.ts,
 │                 session.service.ts, task.api.service.ts
 ├── styles/       index.css
+├── test/         setup.ts y pruebas de sesión, guardas y HTTP
 ├── utils/        date.ts, task-validation.ts
 ├── App.tsx       rutas
 ├── main.tsx      BrowserRouter
@@ -126,11 +147,10 @@ src/
 ## Alcance
 
 La fuente de verdad es la API. Las tareas todavía no pertenecen a un usuario:
-todas las cuentas autenticadas consultan la misma colección. La configuración
-de producción, las pruebas automatizadas y el despliegue se agregan en la
-Actividad 12.
+todas las cuentas autenticadas consultan la misma colección. El token se guarda
+en sessionStorage y no hay refresh tokens.
 
 ## Tecnologías
 
-React 19, TypeScript, Vite, PNPM, React Router 7.18.4, Fetch API, CSS,
-Git y GitHub.
+React 19, TypeScript, Vite, PNPM, React Router 7.18.4, Fetch API, Vitest,
+Testing Library, CSS, Render, Git y GitHub.
