@@ -9,6 +9,10 @@ interface HttpErrorOptions {
   details?: unknown;
 }
 
+type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | undefined;
+
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
@@ -23,6 +27,19 @@ export class HttpError extends Error {
     this.requestId = options.requestId;
     this.details = options.details;
   }
+}
+
+// AuthProvider registra aquí cómo cerrar la sesión ante un 401.
+export function setUnauthorizedHandler(
+  handler: UnauthorizedHandler,
+): () => void {
+  unauthorizedHandler = handler;
+
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = undefined;
+    }
+  };
 }
 
 function isRecord(
@@ -69,12 +86,18 @@ async function readPayload(
 export async function httpRequest<T>(
   path: string,
   options: RequestInit = {},
+  accessToken?: string,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
 
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
+  }
+
+  // Authorization solo se agrega cuando hay un token no vacío.
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
   try {
@@ -92,6 +115,12 @@ export async function httpRequest<T>(
 
     // fetch no rechaza un 404 o un 500: hay que revisar response.ok.
     if (!response.ok) {
+      // Un 401 de una solicitud autenticada significa que la sesión ya no
+      // sirve. El 401 de un login con credenciales incorrectas no cierra nada.
+      if (response.status === 401 && accessToken) {
+        unauthorizedHandler?.();
+      }
+
       if (isApiErrorBody(payload)) {
         throw new HttpError({
           status: response.status,

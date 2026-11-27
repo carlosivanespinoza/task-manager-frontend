@@ -542,6 +542,86 @@ input[aria-invalid='true'] {
   opacity: 0.7;
 }
 
+/* Autenticación y sesión (Actividad 11) */
+.app-navigation-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+}
+
+.app-navigation-bar .app-navigation__list {
+  width: auto;
+  margin: 0;
+}
+
+.session-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.session-summary span {
+  color: #455568;
+  font-size: 0.9rem;
+}
+
+.auth-panel {
+  width: min(100%, 560px);
+  margin-inline: auto;
+}
+
+.auth-panel h2 {
+  margin-top: 0;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.form-field label {
+  font-weight: 700;
+}
+
+.form-field input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #aebccb;
+  border-radius: 0.5rem;
+}
+
+.form-field input:focus {
+  border-color: #1f4f7a;
+  outline: 3px solid #c5def2;
+}
+
+.form-field small,
+.auth-alternative,
+.permission-note {
+  color: #526173;
+}
+
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.permission-note {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #1f4f7a;
+  background: #eef5fb;
+}
+
 @media (max-width: 720px) {
   .app-header { padding-block: 2.25rem; }
 
@@ -551,6 +631,14 @@ input[aria-invalid='true'] {
   }
 
   .app-navigation__link { display: flex; }
+
+  .app-navigation-bar,
+  .session-summary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .app-navigation-bar { padding-bottom: 0.75rem; }
 
   .task-detail__grid { grid-template-columns: 1fr; }
 
