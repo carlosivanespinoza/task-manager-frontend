@@ -8,7 +8,7 @@ import { useAuth } from '../hooks/useAuth';
 // Coordina la vista; la seguridad real sigue en la API.
 export function ProtectedRoute() {
   const location = useLocation();
-  const { status, retrySession, logout } = useAuth();
+  const { status, loggedOut, retrySession, logout } = useAuth();
 
   if (status === 'checking') {
     return (
@@ -36,9 +36,14 @@ export function ProtectedRoute() {
   }
 
   if (status !== 'authenticated') {
-    // La ruta solicitada se guarda para regresar a ella después del login.
+    // La ruta solicitada se guarda para regresar a ella después del login,
+    // salvo cuando la persona cerró sesión: el siguiente login va a /tasks.
     return (
-      <Navigate to="/login" replace state={{ from: location }} />
+      <Navigate
+        to="/login"
+        replace
+        state={loggedOut ? undefined : { from: location }}
+      />
     );
   }
 

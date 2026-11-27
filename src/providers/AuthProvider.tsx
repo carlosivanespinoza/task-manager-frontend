@@ -46,14 +46,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     initialToken ? 'checking' : 'anonymous',
   );
   const [sessionMessage, setSessionMessage] = useState('');
+  const [loggedOut, setLoggedOut] = useState(false);
 
-  const endSession = useCallback((message: string): void => {
-    removeAccessToken();
-    setAccessToken(null);
-    setUser(null);
-    setStatus('anonymous');
-    setSessionMessage(message);
-  }, []);
+  const endSession = useCallback(
+    (message: string, byUser = false): void => {
+      removeAccessToken();
+      setAccessToken(null);
+      setUser(null);
+      setStatus('anonymous');
+      setSessionMessage(message);
+      setLoggedOut(byUser);
+    },
+    [],
+  );
 
   useEffect(() => {
     return setUnauthorizedHandler(() => {
@@ -117,6 +122,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(response.data.user);
       setStatus('authenticated');
       setSessionMessage('');
+      setLoggedOut(false);
 
       return response.data.user;
     },
@@ -133,7 +139,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   const logout = useCallback((): void => {
-    endSession('Cerraste sesión correctamente.');
+    endSession('Cerraste sesión correctamente.', true);
   }, [endSession]);
 
   const retrySession = useCallback(async (): Promise<void> => {
@@ -159,6 +165,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       accessToken,
       sessionMessage,
+      loggedOut,
       login,
       register,
       logout,
@@ -170,6 +177,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       accessToken,
       sessionMessage,
+      loggedOut,
       login,
       register,
       logout,

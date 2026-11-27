@@ -11,6 +11,8 @@ export interface AuthContextValue {
   user: AuthUser | null;
   accessToken: string | null;
   sessionMessage: string;
+  // true después de Cerrar sesión: no se debe recuperar la página anterior.
+  loggedOut: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthUser>;
   register: (credentials: RegisterCredentials) => Promise<AuthUser>;
   logout: () => void;
