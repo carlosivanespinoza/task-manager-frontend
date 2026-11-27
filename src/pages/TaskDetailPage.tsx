@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Link,
   useNavigate,
@@ -5,45 +6,132 @@ import {
 } from 'react-router';
 import { TaskStatusBadge } from '../components/TaskStatusBadge';
 import type { Task } from '../models/task.interface';
+import {
+  getHttpErrorMessage,
+  isAbortError,
+  isHttpError,
+} from '../services/http.service';
+import {
+  deleteTask,
+  getTaskById,
+} from '../services/task.api.service';
 import { formatTaskDate } from '../utils/date';
 import { NotFoundPage } from './NotFoundPage';
 
-interface TaskDetailPageProps {
-  tasks: Task[];
-  onDeleteTask: (id: string) => boolean;
-}
+type DetailStatus =
+  | 'loading'
+  | 'success'
+  | 'not-found'
+  | 'error';
 
-export function TaskDetailPage({
-  tasks,
-  onDeleteTask,
-}: TaskDetailPageProps) {
+export function TaskDetailPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
+  const [task, setTask] = useState<Task | null>(null);
+  const [status, setStatus] = useState<DetailStatus>('loading');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const task = tasks.find(
-    (currentTask) => currentTask.id === taskId,
-  );
+  // La tarea se consulta por id, así el detalle funciona al recargar
+  // aunque no esté en la página actual de la lista.
+  useEffect(() => {
+    if (!taskId) {
+      return;
+    }
 
-  if (!task) {
-    return (
-      <NotFoundPage
-        title="Tarea no encontrada"
-        message="La tarea solicitada no existe o fue eliminada."
-      />
-    );
-  }
+    const controller = new AbortController();
 
-  function handleDeleteTask(): void {
+    async function loadTask(): Promise<void> {
+      setStatus('loading');
+      setErrorMessage('');
+
+      try {
+        const response = await getTaskById(
+          taskId as string,
+          controller.signal,
+        );
+        setTask(response.data);
+        setStatus('success');
+      } catch (error) {
+        if (isAbortError(error)) {
+          return;
+        }
+
+        // Un id con formato inválido responde 400 y uno inexistente 404.
+        if (
+          isHttpError(error) &&
+          (error.status === 404 || error.status === 400)
+        ) {
+          setStatus('not-found');
+          return;
+        }
+
+        setStatus('error');
+        setErrorMessage(getHttpErrorMessage(error));
+      }
+    }
+
+    void loadTask();
+
+    return () => controller.abort();
+  }, [taskId, reloadKey]);
+
+  async function handleDelete(): Promise<void> {
     if (!task) {
       return;
     }
 
-    const wasDeleted = onDeleteTask(task.id);
+    const shouldDelete = window.confirm(
+      `¿Eliminar la tarea "${task.title}"?`,
+    );
 
-    if (wasDeleted) {
-      // replace evita volver con Atrás al detalle de una tarea eliminada.
-      navigate('/tasks', { replace: true });
+    if (!shouldDelete) {
+      return;
     }
+
+    setIsDeleting(true);
+
+    try {
+      await deleteTask(task.id);
+      navigate('/tasks', { replace: true });
+    } catch (error) {
+      setStatus('error');
+      setErrorMessage(getHttpErrorMessage(error));
+      setIsDeleting(false);
+    }
+  }
+
+  if (taskId && status === 'loading') {
+    return (
+      <p className="request-status" role="status">
+        Consultando tarea...
+      </p>
+    );
+  }
+
+  if (!taskId || status === 'not-found') {
+    return (
+      <NotFoundPage
+        title="Tarea no encontrada"
+        message="La tarea no existe o fue eliminada."
+      />
+    );
+  }
+
+  if (status === 'error' || !task) {
+    return (
+      <section className="panel" role="alert">
+        <h2>No fue posible consultar la tarea</h2>
+        <p>{errorMessage}</p>
+        <button
+          type="button"
+          onClick={() => setReloadKey((current) => current + 1)}
+        >
+          Reintentar
+        </button>
+      </section>
+    );
   }
 
   return (
@@ -51,7 +139,7 @@ export function TaskDetailPage({
       className="panel task-detail"
       aria-labelledby="task-detail-title"
     >
-      <p className="section-heading__eyebrow">Detalle</p>
+      <p className="section-heading__eyebrow">Detalle remoto</p>
 
       <h2 id="task-detail-title">{task.title}</h2>
 
@@ -98,9 +186,10 @@ export function TaskDetailPage({
         <button
           type="button"
           className="button-danger"
-          onClick={handleDeleteTask}
+          disabled={isDeleting}
+          onClick={() => void handleDelete()}
         >
-          Eliminar tarea
+          {isDeleting ? 'Eliminando...' : 'Eliminar tarea'}
         </button>
       </div>
     </article>

@@ -11,9 +11,9 @@ import { TaskStatusBadge } from './TaskStatusBadge';
 
 interface TaskItemProps {
   task: Task;
-  onToggleStatus: (id: string) => void;
-  onEditTask: (id: string, title: string) => void;
-  onDeleteTask: (id: string) => boolean;
+  onToggleStatus: (task: Task) => Promise<boolean>;
+  onEditTask: (task: Task, title: string) => Promise<boolean>;
+  onDeleteTask: (task: Task) => Promise<boolean>;
 }
 
 export function TaskItem({
@@ -26,6 +26,8 @@ export function TaskItem({
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(title);
   const [error, setError] = useState('');
+  // Mientras PATCH o DELETE están en curso se bloquean los botones.
+  const [isBusy, setIsBusy] = useState(false);
 
   function handleStartEdit(): void {
     setDraftTitle(title);
@@ -47,7 +49,9 @@ export function TaskItem({
     }
   }
 
-  function handleEditSubmit(event: FormEvent<HTMLFormElement>): void {
+  async function handleEditSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
     event.preventDefault();
 
     const validationMessage = validateTaskTitle(draftTitle);
@@ -57,21 +61,39 @@ export function TaskItem({
       return;
     }
 
-    onEditTask(id, draftTitle.trim());
-    setError('');
-    setIsEditing(false);
+    setIsBusy(true);
+    const wasUpdated = await onEditTask(task, draftTitle.trim());
+    setIsBusy(false);
+
+    if (wasUpdated) {
+      setError('');
+      setIsEditing(false);
+    }
+  }
+
+  async function handleToggle(): Promise<void> {
+    setIsBusy(true);
+    await onToggleStatus(task);
+    setIsBusy(false);
+  }
+
+  async function handleDelete(): Promise<void> {
+    setIsBusy(true);
+    await onDeleteTask(task);
+    setIsBusy(false);
   }
 
   return (
     <article
       className={`task-item task-item--${status}`}
       role="listitem"
+      aria-busy={isBusy}
     >
       <div className="task-item__content">
         {isEditing ? (
           <form
             className="task-item__edit-form"
-            onSubmit={handleEditSubmit}
+            onSubmit={(event) => void handleEditSubmit(event)}
             noValidate
           >
             <label className="sr-only" htmlFor={`edit-task-${id}`}>
@@ -83,6 +105,7 @@ export function TaskItem({
               className="task-item__edit-input"
               value={draftTitle}
               maxLength={TASK_TITLE_MAX_LENGTH}
+              disabled={isBusy}
               onChange={(event) => handleDraftChange(event.target.value)}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `edit-error-${id}` : undefined}
@@ -100,9 +123,15 @@ export function TaskItem({
             )}
 
             <div className="task-item__edit-actions">
-              <button type="submit">Guardar</button>
+              <button type="submit" disabled={isBusy}>
+                Guardar
+              </button>
 
-              <button type="button" onClick={handleCancelEdit}>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={handleCancelEdit}
+              >
                 Cancelar
               </button>
             </div>
@@ -139,8 +168,8 @@ export function TaskItem({
 
         <button
           type="button"
-          onClick={() => onToggleStatus(id)}
-          disabled={isEditing}
+          onClick={() => void handleToggle()}
+          disabled={isBusy || isEditing}
         >
           {status === 'completed' ? 'Reabrir' : 'Completar'}
         </button>
@@ -148,7 +177,7 @@ export function TaskItem({
         <button
           type="button"
           onClick={handleStartEdit}
-          disabled={isEditing}
+          disabled={isBusy || isEditing}
         >
           Editar
         </button>
@@ -156,10 +185,8 @@ export function TaskItem({
         <button
           type="button"
           className="button-danger"
-          onClick={() => {
-            onDeleteTask(id);
-          }}
-          disabled={isEditing}
+          onClick={() => void handleDelete()}
+          disabled={isBusy || isEditing}
         >
           Eliminar
         </button>
