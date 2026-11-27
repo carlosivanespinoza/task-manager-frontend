@@ -1,89 +1,108 @@
 # Administrador de tareas - Frontend
 
-Aplicación desarrollada con React, TypeScript, Vite, React Router y PNPM
-para administrar tareas en Diseño Frontend con Frameworks.
+Aplicación desarrollada con React, TypeScript, Vite, React Router, Fetch API
+y PNPM para administrar tareas en Diseño Frontend con Frameworks. Consume la
+API REST de `task-api-express` (Express y MongoDB Atlas).
 
 ## Funciones actuales
 
 - Navegación SPA sin recargar la página.
-- Página de inicio con el resumen de tareas.
-- Administración de tareas en `/tasks`.
-- Detalle de cada tarea mediante una ruta dinámica.
-- Página 404 para direcciones y tareas inexistentes.
-- Operaciones CRUD de tareas.
-- Validación al registrar y editar.
-- Búsqueda por título, filtro por estado y ordenamiento.
-- Persistencia mediante localStorage.
-- Paginación de cinco resultados por página.
-- Eliminación de todas las tareas completadas.
+- Página de inicio, administración de tareas, detalle y página 404.
+- Listado paginado desde la API (5 tareas por página).
+- Búsqueda, filtro por estado y ordenamiento ejecutados por el servidor.
+- Creación, edición y cambio de estado persistidos en MongoDB Atlas.
+- Eliminación con confirmación.
+- Consulta del detalle por identificador (funciona al recargar).
+- Estados de carga, vacío, error y botón Reintentar.
+- Cancelación de consultas obsoletas con AbortController.
+- Validación del título al registrar y editar.
 - Interfaz adaptable.
 
 ## Rutas
 
 | Ruta | Página | Responsabilidad |
 |---|---|---|
-| `/` | HomePage | Presentar la aplicación y su resumen |
-| `/tasks` | TasksPage | Administrar la colección completa |
-| `/tasks/:taskId` | TaskDetailPage | Mostrar una tarea por su ID |
+| `/` | HomePage | Presentar la aplicación |
+| `/tasks` | TasksPage | Consultar y modificar la colección remota |
+| `/tasks/:taskId` | TaskDetailPage | Consultar una tarea por su ID |
 | `*` | NotFoundPage | Responder ante una ruta inexistente |
 
-`BrowserRouter` envuelve la aplicación una sola vez en `main.tsx`. `AppLayout`
-contiene el encabezado, la navegación, el `Outlet` y el pie de página. El menú
-usa `NavLink` para marcar la sección activa. Al eliminar una tarea desde su
-detalle, `useNavigate` regresa a `/tasks` con `replace`.
+## Integración con la API REST
 
-## Ejecución
+La aplicación consume la API de tareas mediante Fetch API.
+
+### Requisitos
+
+- Backend disponible en http://localhost:3000
+- Frontend ejecutado mediante Vite
+- MongoDB Atlas conectado desde el Backend
+
+### Configuración local
+
+1. Copiar `.env.example` como `.env.local`.
+2. Confirmar `VITE_API_URL=/api`.
+3. Iniciar el Backend con `pnpm dev`.
+4. Iniciar el Frontend con `pnpm dev`.
+
+Durante `pnpm dev`, el proxy de `vite.config.ts` reenvía `/api` a
+`http://localhost:3000`. `VITE_API_URL` no es un secreto: las credenciales
+de Atlas solo existen en el `.env` del Backend.
+
+### Contrato utilizado
+
+| Método | Ruta | Uso | Código |
+|---|---|---|---|
+| GET | `/api/tasks` | Lista y metadatos (`data` y `meta`) | 200 |
+| GET | `/api/tasks/:id` | Una tarea | 200 o 404 |
+| POST | `/api/tasks` | Crear con `title` | 201 |
+| PATCH | `/api/tasks/:id` | Actualizar `title` o `status` | 200 |
+| DELETE | `/api/tasks/:id` | Eliminar | 204 |
+
+### Capas
+
+- `config/env.ts`: lee y valida `VITE_API_URL`.
+- `services/http.service.ts`: Fetch, JSON, `response.ok`, 204 y `HttpError`.
+- `services/task.api.service.ts`: rutas y métodos de tareas.
+- `hooks/useTaskList.ts`: consulta, metadatos, cancelación y reintento.
+- Páginas y componentes: presentación y eventos.
+
+## Ejecución y compilación
 
 ```bash
 pnpm install
 pnpm dev
-```
-
-## Validación técnica
-
-```bash
 pnpm lint
 pnpm build
 ```
-
-## Alcance
-
-Esta versión utiliza almacenamiento local del navegador
-(clave `task-manager.tasks`). Las tareas se conservan al recargar y al
-cambiar de página, pero la búsqueda, el filtro, el orden y la página actual
-regresan a su valor inicial. La API REST se integrará en la Actividad 10.
-
-## Validación del título
-
-El título es obligatorio, debe tener al menos 3 caracteres y no puede
-superar 120. La misma regla (`validateTaskTitle`) se usa al registrar
-y al editar.
 
 ## Estructura principal
 
 ```text
 src/
-├── components/   AppHeader, AppNavigation, AppFooter, TaskFilters,
-│                 TaskForm, TaskItem, TaskList, TaskSummary,
-│                 TaskActions, TaskPagination, TaskStatusBadge
-├── data/         tasks.ts (tareas iniciales de respaldo)
+├── components/   AppHeader, AppNavigation, AppFooter, AsyncStatus,
+│                 TaskFilters, TaskForm, TaskItem, TaskList,
+│                 TaskPagination, TaskStatusBadge, TaskSummary
+├── config/       env.ts
+├── hooks/        useTaskList.ts
 ├── layouts/      AppLayout.tsx
-├── models/       task.interface.ts, task-view.types.ts
+├── models/       api.types.ts, request-status.type.ts,
+│                 task-view.types.ts, task.interface.ts
 ├── pages/        HomePage, TasksPage, TaskDetailPage, NotFoundPage
-├── services/     task-query.service.ts, task-storage.service.ts
+├── services/     http.service.ts, task.api.service.ts
 ├── styles/       index.css
 ├── utils/        date.ts, task-validation.ts
-├── App.tsx       estado principal, CRUD y rutas
-└── main.tsx      BrowserRouter
+├── App.tsx       rutas
+├── main.tsx      BrowserRouter
+└── vite-env.d.ts tipos de VITE_API_URL
 ```
 
-## Modelo Task
+## Alcance
 
-Cada tarea contiene id, title, status, createdAt y updatedAt.
-El estado solo puede ser `pending` o `completed` (tipo `TaskStatus`)
-y las fechas se guardan como cadenas ISO.
+Esta versión todavía no tiene registro ni inicio de sesión; la autenticación
+se agrega en la Actividad 11. localStorage ya no guarda las tareas: la fuente
+de verdad es la API.
 
 ## Tecnologías
 
-React, TypeScript, Vite, PNPM, React Router 7.18.4, Web Storage, CSS,
+React 19, TypeScript, Vite, PNPM, React Router 7.18.4, Fetch API, CSS,
 Git y GitHub.
