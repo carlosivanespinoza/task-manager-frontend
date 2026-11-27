@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AppFooter } from './components/AppFooter';
-import { AppHeader } from './components/AppHeader';
-import { TaskActions } from './components/TaskActions';
-import { TaskFilters } from './components/TaskFilters';
-import { TaskForm } from './components/TaskForm';
-import { TaskList } from './components/TaskList';
-import { TaskPagination } from './components/TaskPagination';
-import { TaskSummary } from './components/TaskSummary';
+import { Route, Routes } from 'react-router';
 import { tasks as initialTasks } from './data/tasks';
+import { AppLayout } from './layouts/AppLayout';
 import type { Task } from './models/task.interface';
 import type { TaskFilter, TaskSort } from './models/task-view.types';
+import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { TaskDetailPage } from './pages/TaskDetailPage';
+import { TasksPage } from './pages/TasksPage';
 import { getVisibleTasks } from './services/task-query.service';
 import { loadTasks, saveTasks } from './services/task-storage.service';
-
-const pageSize = 5;
 
 export default function App() {
   const [tasks, setTasks] = useState<Task[]>(() =>
@@ -22,7 +18,6 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sortBy, setSortBy] = useState<TaskSort>('updated-desc');
-  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     saveTasks(tasks);
@@ -34,19 +29,6 @@ export default function App() {
     sortBy,
   });
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(visibleTasks.length / pageSize),
-  );
-
-  // Si una eliminación deja vacía la última página, se muestra la anterior.
-  const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * pageSize;
-  const paginatedTasks = visibleTasks.slice(
-    startIndex,
-    startIndex + pageSize,
-  );
-
   const hasActiveCriteria = query.trim() !== '' || filter !== 'all';
 
   const emptyMessage = hasActiveCriteria
@@ -57,7 +39,7 @@ export default function App() {
     ({ status }) => status === 'completed',
   ).length;
 
-  function handleAddTask(title: string) {
+  function handleAddTask(title: string): void {
     const now = new Date().toISOString();
 
     const newTask: Task = {
@@ -71,7 +53,7 @@ export default function App() {
     setTasks((currentTasks) => [newTask, ...currentTasks]);
   }
 
-  function handleToggleStatus(id: string) {
+  function handleToggleStatus(id: string): void {
     const now = new Date().toISOString();
 
     setTasks((currentTasks) =>
@@ -89,7 +71,7 @@ export default function App() {
     );
   }
 
-  function handleEditTask(id: string, title: string) {
+  function handleEditTask(id: string, title: string): void {
     const now = new Date().toISOString();
 
     setTasks((currentTasks) =>
@@ -99,11 +81,12 @@ export default function App() {
     );
   }
 
-  function handleDeleteTask(id: string) {
+  // Devuelve true solo si la tarea se eliminó; el detalle lo usa para navegar.
+  function handleDeleteTask(id: string): boolean {
     const selectedTask = tasks.find((task) => task.id === id);
 
     if (!selectedTask) {
-      return;
+      return false;
     }
 
     const shouldDelete = window.confirm(
@@ -111,15 +94,17 @@ export default function App() {
     );
 
     if (!shouldDelete) {
-      return;
+      return false;
     }
 
     setTasks((currentTasks) =>
       currentTasks.filter((task) => task.id !== id),
     );
+
+    return true;
   }
 
-  function handleClearCompleted() {
+  function handleClearCompleted(): void {
     const shouldClear = window.confirm(
       `¿Eliminar las ${completedCount} tareas completadas?`,
     );
@@ -133,67 +118,53 @@ export default function App() {
     );
   }
 
-  function handleQueryChange(value: string): void {
-    setQuery(value);
-    setCurrentPage(1);
-  }
-
-  function handleFilterChange(value: TaskFilter): void {
-    setFilter(value);
-    setCurrentPage(1);
-  }
-
   function handleClearCriteria(): void {
     setQuery('');
     setFilter('all');
     setSortBy('updated-desc');
-    setCurrentPage(1);
   }
 
   return (
-    <div className="app-shell">
-      <AppHeader />
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<HomePage tasks={tasks} />} />
 
-      <main className="app-main">
-        <TaskForm onAddTask={handleAddTask} />
-
-        <TaskFilters
-          query={query}
-          filter={filter}
-          sortBy={sortBy}
-          resultCount={visibleTasks.length}
-          onQueryChange={handleQueryChange}
-          onFilterChange={handleFilterChange}
-          onSortChange={setSortBy}
-          onClear={handleClearCriteria}
+        <Route
+          path="tasks"
+          element={
+            <TasksPage
+              tasks={tasks}
+              visibleTasks={visibleTasks}
+              query={query}
+              filter={filter}
+              sortBy={sortBy}
+              emptyMessage={emptyMessage}
+              completedCount={completedCount}
+              onAddTask={handleAddTask}
+              onQueryChange={setQuery}
+              onFilterChange={setFilter}
+              onSortChange={setSortBy}
+              onClearCriteria={handleClearCriteria}
+              onClearCompleted={handleClearCompleted}
+              onToggleStatus={handleToggleStatus}
+              onEditTask={handleEditTask}
+              onDeleteTask={handleDeleteTask}
+            />
+          }
         />
 
-        <TaskSummary tasks={tasks} />
-
-        <TaskActions
-          completedCount={completedCount}
-          onClearCompleted={handleClearCompleted}
+        <Route
+          path="tasks/:taskId"
+          element={
+            <TaskDetailPage
+              tasks={tasks}
+              onDeleteTask={handleDeleteTask}
+            />
+          }
         />
 
-        <TaskList
-          tasks={paginatedTasks}
-          emptyMessage={emptyMessage}
-          onToggleStatus={handleToggleStatus}
-          onEditTask={handleEditTask}
-          onDeleteTask={handleDeleteTask}
-        />
-
-        {visibleTasks.length > 0 && (
-          <TaskPagination
-            currentPage={safePage}
-            totalPages={totalPages}
-            onPrevious={() => setCurrentPage(safePage - 1)}
-            onNext={() => setCurrentPage(safePage + 1)}
-          />
-        )}
-      </main>
-
-      <AppFooter courseName="Diseño Frontend con Frameworks" />
-    </div>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
