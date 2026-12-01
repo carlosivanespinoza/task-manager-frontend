@@ -11,6 +11,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 24.21.0
+      # Render ejecuta su propio "pnpm install --prod=false" y pnpm 12 ya no lo
+      # acepta; la instalación congelada ya ocurre dentro de buildCommand.
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
       # Render la solicita al crear el Blueprint: URL HTTPS de la API terminada en /api.
       - key: VITE_API_URL
         sync: false
