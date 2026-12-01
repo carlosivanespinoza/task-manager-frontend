@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { API_URL } from '../config/env';
 import {
   httpRequest,
   setUnauthorizedHandler,
@@ -29,7 +30,8 @@ describe('http.service', () => {
     const [url, init] = fetchMock.mock.calls[0];
     const headers = new Headers(init?.headers);
 
-    expect(url).toBe('/api/tasks');
+    // En local vale /api (.env.test); en Render, la VITE_API_URL del entorno tiene prioridad.
+    expect(url).toBe(API_URL + '/tasks');
     expect(headers.get('Accept')).toBe('application/json');
     expect(headers.get('Authorization')).toBe('Bearer token-demo');
   });
