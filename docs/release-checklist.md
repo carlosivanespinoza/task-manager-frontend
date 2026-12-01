@@ -11,19 +11,19 @@ Solo se marcan los criterios que ya tienen evidencia.
 
 ## Producción
 
-- [ ] VITE_API_URL usa HTTPS y /api. (pendiente: URL del Backend en Render)
-- [ ] CORS_ORIGIN coincide con Frontend. (comprobado en local con http://localhost:4173; falta el origen de Render)
+- [x] VITE_API_URL usa HTTPS y /api. (`https://task-api-carlos.onrender.com/api`)
+- [x] CORS_ORIGIN coincide con Frontend. (`https://task-manager-frontend-carlos.onrender.com`)
 - [x] render.yaml está sincronizado.
-- [x] Rewrite SPA funciona. (comprobado con `pnpm preview`; falta comprobarlo en Render)
-- [ ] Salud y Atlas responden 200. (200 en local; falta la URL pública)
-- [ ] Prueba de humo aprobada. (requiere las URL HTTPS)
+- [x] Rewrite SPA funciona. (`/tasks/x` responde 200 en Render)
+- [x] Salud y Atlas responden 200.
+- [x] Prueba de humo aprobada.
 
 ## Aceptación
 
 - [x] Registro login restauración y logout.
-- [x] CRUD como user.
-- [x] 403 de user.
-- [x] 204 de admin.
+- [x] CRUD como user. (también en Render)
+- [x] 403 de user. (también en Render)
+- [x] 204 de admin. (en el build local; en Render no se repitió)
 - [x] Filtros paginación detalle y 404.
 - [x] 401 elimina sesión inválida.
 
@@ -32,4 +32,4 @@ Solo se marcan los criterios que ya tienen evidencia.
 - [x] No existen secretos en Git.
 - [x] Las evidencias ocultan credenciales.
 - [x] README y CHANGELOG actualizados.
-- [ ] v1.0.0 apunta al commit desplegado. (se etiqueta después del despliegue)
+- [x] v1.0.0 apunta al commit desplegado. (`8ce6656` en Git, GitHub y Render)
